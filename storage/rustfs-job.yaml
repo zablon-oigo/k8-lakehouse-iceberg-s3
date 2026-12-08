@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-init
+  namespace: db
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: rustfs/rc:latest
+          envFrom:
+            - secretRef:
+                name: rustfs-secret
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              # wait for rustfs
+              until rc alias set local http://rustfs.db.svc.cluster.local:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; do
+                echo "waiting for rustfs..."
+                sleep 3
+              done
+              # create bucket
+              rc mb --ignore-existing local/warehouse || true
+              echo "done"
