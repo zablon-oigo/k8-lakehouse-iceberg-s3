@@ -1,0 +1,31 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: postgresql-client
+  namespace: db
+
+spec:
+  restartPolicy: Always
+
+  containers:
+    - name: postgresql-client
+      image: postgres:17
+
+      command:
+        - sleep
+        - infinity
+
+      envFrom:
+        - secretRef:
+            name: postgresql-secret
+
+      env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgresql-secret
+              key: POSTGRES_PASSWORD
+
+      stdin: true
+      tty: true
