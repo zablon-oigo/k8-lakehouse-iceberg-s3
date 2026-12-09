@@ -1,0 +1,74 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgresql-init
+  namespace: db
+
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 3600
+
+  template:
+    metadata:
+      labels:
+        app: postgresql-init
+
+    spec:
+      restartPolicy: Never
+
+      containers:
+        - name: postgresql-init
+          image: postgres:17
+
+          envFrom:
+            - secretRef:
+                name: postgresql-secret
+
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql-secret
+                  key: POSTGRES_PASSWORD
+
+          command:
+            - /bin/sh
+            - -c
+
+          args:
+            - |
+              echo "Waiting for PostgreSQL..."
+
+              until pg_isready \
+                -h postgresql \
+                -p 5432 \
+                -U "$POSTGRES_USER" \
+                -d "$POSTGRES_DB"; do
+                  sleep 5
+              done
+
+              echo "PostgreSQL is ready."
+
+              echo "Running initialization SQL..."
+
+              psql \
+                -h postgresql \
+                -p 5432 \
+                -U "$POSTGRES_USER" \
+                -d "$POSTGRES_DB" \
+                -v ON_ERROR_STOP=1 \
+                -f /scripts/run-init.sql
+
+              echo "Initialization Job completed."
+
+          volumeMounts:
+            - name: init-scripts
+              mountPath: /scripts
+              readOnly: true
+
+      volumes:
+        - name: init-scripts
+          configMap:
+            name: postgresql-init
