@@ -1,0 +1,14 @@
+catalogs:
+  lakehouse: |-
+    connector.name=iceberg
+
+    # Nessie catalog
+    iceberg.catalog.type=nessie
+    iceberg.nessie-catalog.uri=http://nessie.db.svc.cluster.local:19120/api/v2
+    iceberg.nessie-catalog.ref=main
+    iceberg.nessie-catalog.default-warehouse-dir=s3://warehouse/
+
+
+  tpch: |-
+    connector.name=tpch
+    tpch.splits-per-node=4
