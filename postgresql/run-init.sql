@@ -63,4 +63,14 @@ CREATE DATABASE nessie OWNER nessie;
 
 \endif
 
+-- Create Nessie Schema
+
+\connect nessie
+
+CREATE SCHEMA IF NOT EXISTS nessie AUTHORIZATION nessie;
+
+ALTER SCHEMA nessie OWNER TO nessie;
+
+\echo 'Nessie database initialization completed.'
+
 COMMIT;
