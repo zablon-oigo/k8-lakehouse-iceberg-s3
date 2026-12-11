@@ -1,3 +1,7 @@
+\set ON_ERROR_STOP on
+
+-- 1. Initialize Fashion Database
+
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS bootstrap_status (
@@ -14,7 +18,7 @@ SELECT EXISTS (
 
 \if :already_initialized
 
-    \echo 'Database already initialized. Skipping.'
+    \echo 'Fashion database already initialized. Skipping.'
 
 \else
 
@@ -27,41 +31,54 @@ SELECT EXISTS (
     ON CONFLICT (id)
     DO UPDATE SET initialized = TRUE;
 
-    \echo 'Database initialization completed.'
+    \echo 'Fashion database initialization completed.'
 
 \endif
+
+COMMIT;
+
+
+-- Create Nessie User
+
+SELECT EXISTS (
+    SELECT 1
+    FROM pg_roles
+    WHERE rolname = 'nessie'
+) AS user_exists \gset
 
 \if :user_exists
 
-\echo 'Nessie user already exists. Skipping.'
+    \echo 'Nessie user already exists. Skipping.'
 
 \else
 
-CREATE USER nessie WITH PASSWORD 'password';
+    CREATE USER nessie WITH PASSWORD 'password';
 
-\echo 'Nessie user created.'
+    \echo 'Nessie user created.'
 
 \endif
--- Create Nessie Database 
+
+
+-- Create Nessie Database
 
 SELECT EXISTS (
-SELECT 1
-FROM pg_database
-WHERE datname = 'nessie'
+    SELECT 1
+    FROM pg_database
+    WHERE datname = 'nessie'
 ) AS database_exists \gset
 
 \if :database_exists
 
-\echo 'Nessie database already exists. Skipping.'
+    \echo 'Nessie database already exists. Skipping.'
 
 \else
 
+    CREATE DATABASE nessie OWNER nessie;
 
-CREATE DATABASE nessie OWNER nessie;
-
-\echo 'Nessie database created.'
+    \echo 'Nessie database created.'
 
 \endif
+
 
 -- Create Nessie Schema
 
@@ -72,5 +89,3 @@ CREATE SCHEMA IF NOT EXISTS nessie AUTHORIZATION nessie;
 ALTER SCHEMA nessie OWNER TO nessie;
 
 \echo 'Nessie database initialization completed.'
-
-COMMIT;
