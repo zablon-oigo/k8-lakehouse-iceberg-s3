@@ -1,0 +1,54 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nessie
+  namespace: catalog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nessie
+  template:
+    metadata:
+      labels:
+        app: nessie
+    spec:
+      containers:
+        - name: nessie
+          image: ghcr.io/projectnessie/nessie:latest
+          ports:
+            - name: http
+              containerPort: 19120
+          env:
+            - name: QUARKUS_HTTP_PORT
+              value: "19120"
+
+            - name: NESSIE_VERSION_STORE_TYPE
+              value: JDBC
+
+            - name: QUARKUS_DATASOURCE_JDBC_URL
+              value: jdbc:postgresql://postgresql.db.svc.cluster.local:5432/nessie?currentSchema=nessie
+
+            - name: QUARKUS_DATASOURCE_USERNAME
+              value: nessie
+
+            - name: QUARKUS_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nessie-secret
+                  key: password
+
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 19120
+            initialDelaySeconds: 30
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 19120
+            initialDelaySeconds: 60
+            periodSeconds: 20
