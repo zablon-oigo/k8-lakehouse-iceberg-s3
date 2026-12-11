@@ -42,5 +42,25 @@ CREATE USER nessie WITH PASSWORD 'password';
 \echo 'Nessie user created.'
 
 \endif
+-- Create Nessie Database 
+
+SELECT EXISTS (
+SELECT 1
+FROM pg_database
+WHERE datname = 'nessie'
+) AS database_exists \gset
+
+\if :database_exists
+
+\echo 'Nessie database already exists. Skipping.'
+
+\else
+
+
+CREATE DATABASE nessie OWNER nessie;
+
+\echo 'Nessie database created.'
+
+\endif
 
 COMMIT;
