@@ -31,4 +31,16 @@ SELECT EXISTS (
 
 \endif
 
+\if :user_exists
+
+\echo 'Nessie user already exists. Skipping.'
+
+\else
+
+CREATE USER nessie WITH PASSWORD 'password';
+
+\echo 'Nessie user created.'
+
+\endif
+
 COMMIT;
