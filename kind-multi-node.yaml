@@ -8,8 +8,18 @@ nodes:
     - containerPort: 32094
       hostPort: 32094
       protocol: TCP
+      
     - containerPort: 32095
       hostPort: 32095
       protocol: TCP
+    
+    - containerPort: 30432
+      hostPort: 30432
+      protocol: TCP
+
+    - containerPort: 31120
+      hostPort: 31120
+      protocol: TCP
+
 - role: worker
 - role: worker
