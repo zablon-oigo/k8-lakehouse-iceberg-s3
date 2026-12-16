@@ -12,7 +12,7 @@ public class App {
             .master("local[*]")
             // Nessie
             .config("spark.sql.catalog.nessie", "org.apache.iceberg.spark.SparkCatalog")
-            .config("spark.sql.catalog.nessie.uri", "http://nessie.db.svc.cluster.local:19120/api/v2")
+            .config("spark.sql.catalog.nessie.uri", "http://nessie.catalog.svc.cluster.local:19120/api/v2")
             .config("spark.sql.catalog.nessie.ref", "main")
             .config("spark.sql.catalog.nessie.authentication.type", "NONE")
             .config("spark.sql.catalog.nessie.catalog-impl", "org.apache.iceberg.nessie.NessieCatalog")
