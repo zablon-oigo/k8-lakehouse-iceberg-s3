@@ -7,7 +7,7 @@ metadata:
 spec:
   type: Java
   mode: cluster
-  image: spark-app:latest
+  image: zablondev/spark-lakehouse:v1
   imagePullPolicy: IfNotPresent
   mainClass: demo.App
   mainApplicationFile: local:///opt/spark/jars/lakehouse.jar
@@ -23,7 +23,7 @@ spec:
       app: spark-apps
     env:
       - name: RUSTFS_ENDPOINT
-        value: "http://rustfs.db.svc.cluster.local:9000"
+        value: "http://rustfs.storage.svc.cluster.local:9000"
       - name: RUSTFS_ACCESS_KEY
         valueFrom:
           secretKeyRef:
