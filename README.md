@@ -80,6 +80,11 @@ Check Logs:
 ```sh
 kubectl logs job/postgresql-init -n db
 ```
+Login to db 
+```sh
+kubectl exec -it postgresql-client -n db -- bash
+```
+
 
 ```sh
 kubectl port-forward -n db svc/rustfs 9001:9001
