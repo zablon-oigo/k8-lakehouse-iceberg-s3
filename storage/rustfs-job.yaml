@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rustfs-init
-  namespace: db
+  namespace: storage
 spec:
   template:
     spec:
@@ -19,7 +19,7 @@ spec:
             - |
               set -e
               # wait for rustfs
-              until rc alias set local http://rustfs.db.svc.cluster.local:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; do
+              until rc alias set local http://rustfs.storage.svc.cluster.local:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; do
                 echo "waiting for rustfs..."
                 sleep 3
               done
