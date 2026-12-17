@@ -5,10 +5,13 @@ metadata:
   name: nessie
   namespace: catalog
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
-    app: nessie
+    app.kubernetes.io/instance: nessie
+    app.kubernetes.io/name: nessie
   ports:
     - name: http
+      protocol: TCP
       port: 19120
       targetPort: 19120
+      nodePort: 31120
