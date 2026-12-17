@@ -1,0 +1,22 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nessie-client
+  namespace: catalog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nessie-client
+  template:
+    metadata:
+      labels:
+        app: nessie-client
+    spec:
+      containers:
+        - name: nessie-cli
+          image: ghcr.io/projectnessie/nessie-cli:0.110.1
+          imagePullPolicy: IfNotPresent
+          stdin: true
+          tty: true
