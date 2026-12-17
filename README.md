@@ -86,11 +86,43 @@ Login to db
 kubectl exec -it postgresql-client -n db -- bash
 ```
 
+Nessie Catalog Config
+
 
 ```sh
-kubectl port-forward -n db svc/rustfs 9001:9001
+curl  http://localhost:31120/api/v2/config | jq
+```
+Web UI:
+```sh
+http://localhost:31120/
 ```
 
+Nessie CLI
+
+```sh
+kubectl exec -it deployment/nessie-client -n catalog -- /bin/sh
+ls -la /
+```
+> verify nessie cli jar 
+
+```sh
+kubectl exec -it deployment/nessie-client -n catalog -- java -jar /nessie-cli.jar
+```
+Connect to nessie server
+```sh
+CONNECT TO http://nessie.catalog.svc.cluster.local:19120/api/v2
+```
+Explore Catalog
+```sh
+LIST REFERENCES;
+```
+```sh
+SHOW REFERENCE main;
+```
+
+```sh
+SHOW LOG;
+```
 
 ```sh
 helm upgrade --install spark-operator spark-operator/spark-operator \
@@ -138,7 +170,7 @@ aws --endpoint-url http://localhost:32094 s3 ls
 ```
 
 
-
+Trino Config
 
 ```sh
 helm upgrade --install trino trino/trino \
@@ -186,4 +218,38 @@ DESCRIBE iceberg.sales.fashion_sales;
 SELECT *
 FROM iceberg.sales.fashion_sales
 LIMIT 10;
+```
+
+Superset Config
+
+```sh
+openssl rand -hex 32
+```
+
+Check Published version
+
+```sh
+helm show chart \
+  oci://ghcr.io/apache/superset-kubernetes-operator/charts/superset-operator
+```
+```sh
+helm install superset-operator \
+  oci://ghcr.io/apache/superset-kubernetes-operator/charts/superset-operator \
+  --version 0.4.0 \
+  --namespace superset-operator-system \
+  --create-namespace
+```
+```sh
+CREATE USER superset WITH PASSWORD 'password123';
+
+CREATE DATABASE superset OWNER superset;
+```
+Name:
+```sh
+Lakehouse Trino
+```
+
+SQLAlchemy URI
+```sh
+trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
 ```
