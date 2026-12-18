@@ -1,5 +1,22 @@
+## Running Lakehouse Pipeline in kubernetes
 
 
+![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-3.8+-C71A36?logo=apachemaven&logoColor=white)
+![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.3-E25A1C?logo=apachespark&logoColor=white)
+![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-1.6.1-1B6AC9?logo=apache&logoColor=white)
+![Project Nessie](https://img.shields.io/badge/Project%20Nessie-Catalog-6A5ACD)
+![RustFS](https://img.shields.io/badge/RustFS-S3%20Storage-orange)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql&logoColor=white)
+![Trino](https://img.shields.io/badge/Trino-SQL%20Engine-DD00A1?logo=trino&logoColor=white)
+![Apache Superset](https://img.shields.io/badge/Apache%20Superset-BI-20A6C9?logo=apachesuperset&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-Orchestration-326CE5?logo=kubernetes&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white)
+![Helm](https://img.shields.io/badge/Helm-Deployment-0F1689?logo=helm&logoColor=white)
+
+This project demonstarte how to create a scalable lakehouse  pipeline on kubernetes 
+
+### Project Setup
 Generate ConfigMap
 
 ```sh
@@ -146,8 +163,6 @@ helm upgrade --install nessie nessie/nessie \
   -f catalog/nessie.yaml \
   --wait
 ```
-
-
 
 
 ```sh
