@@ -39,6 +39,8 @@ spec:
 
           args:
             - |
+              set -e
+
               echo "Waiting for PostgreSQL..."
 
               until pg_isready \
@@ -51,7 +53,7 @@ spec:
 
               echo "PostgreSQL is ready."
 
-              echo "Running initialization SQL..."
+              echo "Initializing Fashion database..."
 
               psql \
                 -h postgresql \
@@ -61,8 +63,31 @@ spec:
                 -v ON_ERROR_STOP=1 \
                 -f /scripts/run-init.sql
 
-              echo "Initialization Job completed."
+              echo "Initializing Nessie database..."
 
+              psql \
+                -h postgresql \
+                -p 5432 \
+                -U "$POSTGRES_USER" \
+                -d "$POSTGRES_DB" \
+                -v ON_ERROR_STOP=1 \
+                -v nessie_password="$NESSIE_PASSWORD" \
+                -f /scripts/nessie-role.sql
+
+              echo "Initializing Superset database..."
+
+              psql \
+                -h postgresql \
+                -p 5432 \
+                -U "$POSTGRES_USER" \
+                -d "$POSTGRES_DB" \
+                -v ON_ERROR_STOP=1 \
+                -v superset_password="$SUPERSET_PASSWORD" \
+                -f /scripts/superset-role.sql
+
+              echo "All PostgreSQL initialization scripts completed successfully."
+
+          # These must be at the container level, NOT inside args.
           volumeMounts:
             - name: init-scripts
               mountPath: /scripts
