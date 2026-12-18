@@ -3,7 +3,7 @@
 -- 1. Create superset role if it doesn't exist
 SELECT format(
     'CREATE ROLE superset LOGIN PASSWORD %L',
-    :'password123'
+    :'superset_password'
 )
 WHERE NOT EXISTS (
     SELECT 1
@@ -15,7 +15,7 @@ WHERE NOT EXISTS (
 -- 2. Ensure the superset password is up to date
 SELECT format(
     'ALTER ROLE superset WITH LOGIN PASSWORD %L',
-    :'password123'
+    :'superset_password'
 )
 \gexec
 -- 3. Create superset database if it doesn't exist
