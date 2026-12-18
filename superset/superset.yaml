@@ -1,0 +1,38 @@
+---
+apiVersion: superset.apache.org/v1alpha1
+kind: Superset
+metadata:
+  name: lakehouse-superset
+  namespace: superset
+
+spec:
+  environment: Development
+
+  image:
+    tag: "6.1.0-dev"
+
+  # Superset session security
+  secretKeyFrom:
+    name: superset-secrets
+    key: secret-key
+
+  # PostgreSQL application database
+  metastore:
+    uriFrom:
+      name: superset-db
+      key: uri
+
+  # Superset web interface
+  webServer:
+    replicas: 1
+    service:
+      type: NodePort
+      port: 8088
+      nodePort: 30090
+
+  # Database migrations and initial setup
+  lifecycle:
+    migrate: {}
+    init:
+      adminUser: {}
+      loadExamples: true
