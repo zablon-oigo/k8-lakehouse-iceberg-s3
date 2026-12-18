@@ -25,6 +25,7 @@ kubectl create configmap postgresql-init \
   --from-file=init.sql=postgresql/init.sql \
   --from-file=run-init.sql=postgresql/run-init.sql \
   --from-file=nessie-role.sql=postgresql/nessie-role.sql \
+  --from-file=superset-role.sql=postgresql/superset-role.sql \
   --dry-run=client -o yaml > postgresql/configmap.yaml
 ```
 
