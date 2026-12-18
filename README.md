@@ -252,14 +252,10 @@ helm show chart \
 helm install superset-operator \
   oci://ghcr.io/apache/superset-kubernetes-operator/charts/superset-operator \
   --version 0.4.0 \
-  --namespace superset-operator-system \
+  --namespace superset \
   --create-namespace
 ```
-```sh
-CREATE USER superset WITH PASSWORD 'password123';
 
-CREATE DATABASE superset OWNER superset;
-```
 Name:
 ```sh
 Lakehouse Trino
