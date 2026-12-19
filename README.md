@@ -1,4 +1,4 @@
-## Building a Unified Enterprise Lakehouse on Kubernetes
+# Building a Unified Enterprise Lakehouse on Kubernetes
 
 
 ![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)
@@ -22,20 +22,30 @@ Project Nessie manages the Iceberg catalog, introducing Git-inspired data versio
 
 Apache Superset provides the visualization and reporting layer, making analytical datasets accessible through interactive dashboards.
 
-### Project Setup
 
-step 1:Create cluster
-```sh
+## Project Setup
+
+### 1. Create the Kubernetes Cluster
+
+Create a multi-node Kind cluster:
+
+```bash
 kind create cluster --name lakehouse --config kind-multi-node.yaml
 ```
-step 2: Create namespaces
-```sh
+
+### 2. Create Kubernetes Namespaces
+
+Deploy the namespaces used to isolate the platform components:
+
+```bash
 kubectl apply -f namespaces.yaml
 ```
 
-Step 3: Generate ConfigMap
+### 3. Initialize PostgreSQL Configuration
 
-```sh
+Generate the ConfigMap containing the database initialization scripts:
+
+```bash
 kubectl create configmap postgresql-init \
   -n db \
   --from-file=init.sql=postgresql/init.sql \
@@ -45,60 +55,66 @@ kubectl create configmap postgresql-init \
   --dry-run=client -o yaml > postgresql/configmap.yaml
 ```
 
-step 4: Deploy Operational db
+### 4. Deploy the Operational Database
 
-Apply the manifests in this order:
+Apply the PostgreSQL manifests:
 
-```sh
+```bash
 kubectl apply -f postgresql/
 ```
 
-Wait for PostgreSQL:
+Wait for PostgreSQL to become ready:
 
-```sh
+```bash
 kubectl rollout status statefulset/postgresql -n db
 ```
 
-Check resources:
-```sh
+Verify the deployed resources:
+
+```bash
 kubectl get all -n db
 ```
 
-Check Logs:
+Check database initialization logs:
 
-```sh
+```bash
 kubectl logs job/postgresql-init -n db
 ```
-Check Persistent Storage
 
-```sh
+Verify persistent storage:
+
+```bash
 kubectl get pvc -n db
 ```
-Check Statefulset:
-```sh
-kubectl get statefulset -n db
-```
 
-####  Test whether initialization is idempotent
+### Verify Database Initialization
 
-Delete the completed job:
-```sh
+The initialization scripts are designed to be idempotent, allowing them to execute repeatedly without duplicating existing database objects or demo data.
+
+To verify this behavior, delete the completed initialization Job:
+
+```bash
 kubectl delete job postgresql-init -n db
 ```
-Create it again:
 
-```sh
-kubectl apply -f postgresql-job.yaml
+Recreate it:
+
+```bash
+kubectl apply -f postgresql/postgresql-job.yaml
 ```
 
-Check Logs:
+Inspect the initialization logs:
 
-```sh
+```bash
 kubectl logs job/postgresql-init -n db
 ```
-Login to db 
-```sh
-  kubectl exec -it postgresql-client -n db -- \
+
+### Connect to PostgreSQL
+
+Access the database using the PostgreSQL client pod:
+
+```bash
+kubectl exec -it postgresql-client -n db -- \
   psql -h postgresql.db.svc.cluster.local \
   -p 5432 \
   -U admin \
@@ -107,19 +123,32 @@ Login to db
 
 ## Object Storage
 
-```sh
+### 5. Deploy RustFS
+
+RustFS provides S3-compatible object storage for the lakehouse.
+
+Deploy the storage components:
+
+```bash
 kubectl apply -f storage/
 ```
-Check object 
-```sh
+
+The storage layer provides the object storage location used by Iceberg tables.
+
+### Verify Object Storage
+
+List available S3 buckets:
+
+```bash
 AWS_ACCESS_KEY_ID=admin \
 AWS_SECRET_ACCESS_KEY=password \
 AWS_DEFAULT_REGION=us-east-1 \
 aws --endpoint-url http://localhost:32094 s3 ls
 ```
 
-List everything inside a bucket
-```sh
+Inspect objects stored in the warehouse bucket:
+
+```bash
 AWS_ACCESS_KEY_ID=admin \
 AWS_SECRET_ACCESS_KEY=password \
 AWS_DEFAULT_REGION=us-east-1 \
@@ -127,9 +156,13 @@ aws --endpoint-url http://localhost:32094 \
 s3 ls s3://warehouse/ --recursive
 ```
 
+## Data Processing and Table Management
 
-## Processing layer
-```sh
+### 6. Deploy the Apache Spark Operator
+
+Install the Spark Kubernetes Operator using Helm:
+
+```bash
 helm upgrade --install spark-operator spark-operator/spark-operator \
   --namespace spark-operator \
   --create-namespace \
@@ -137,22 +170,47 @@ helm upgrade --install spark-operator spark-operator/spark-operator \
   --set 'spark.jobNamespaces={spark-apps}' \
   --wait
 ```
-Check logs
 
-```sh
+The operator manages Spark workloads running on Kubernetes through SparkApplication custom resources.
+
+### Run the Spark Application
+
+Deploy the Spark application:
+
+```bash
+kubectl apply -f spark/
+```
+
+Monitor the application:
+
+```bash
+kubectl get sparkapplications -n spark-apps
+```
+
+Inspect driver logs:
+
+```bash
 kubectl logs -f spark-apps-driver -n spark-apps
 ```
 
+Spark connects to PostgreSQL, processes the source data and writes analytical datasets to the Iceberg warehouse hosted on RustFS.
 
-### Catalog Config
-Create Nessie Catalog Config
+## Catalog and Metadata Management
 
-```sh
+### 7. Deploy Project Nessie
+
+Project Nessie provides catalog management and Git-inspired version control for Iceberg tables.
+
+Add the Nessie Helm repository:
+
+```bash
 helm repo add nessie https://charts.projectnessie.org
 helm repo update
 ```
 
-```sh
+Deploy Nessie:
+
+```bash
 helm upgrade --install nessie nessie/nessie \
   --namespace catalog \
   --create-namespace \
@@ -161,112 +219,175 @@ helm upgrade --install nessie nessie/nessie \
   --wait
 ```
 
-```sh
-curl  http://localhost:31120/api/v2/config | jq
+### Verify Nessie
+
+Check the Nessie API configuration:
+
+```bash
+curl http://localhost:31120/api/v2/config | jq
 ```
-Web UI:
-```sh
+
+Access the Nessie web interface:
+
+```text
 http://localhost:31120/
 ```
 
-Nessie CLI
+### Explore the Nessie Catalog
 
-```sh
-kubectl exec -it deployment/nessie-client -n catalog -- /bin/sh
-ls -la /
-```
-> verify nessie cli jar 
+Start the Nessie CLI:
 
-```sh
-kubectl exec -it deployment/nessie-client -n catalog -- java -jar /nessie-cli.jar
+```bash
+kubectl exec -it deployment/nessie-client -n catalog -- \
+  java -jar /nessie-cli.jar
 ```
-Connect to nessie server
-```sh
-CONNECT TO http://nessie.catalog.svc.cluster.local:19120/api/v2
+
+Connect to the Nessie REST API:
+
+```sql
+CONNECT TO http://nessie.catalog.svc.cluster.local:19120/api/v2;
 ```
-Explore Catalog
-```sh
+
+List catalog references:
+
+```sql
 LIST REFERENCES;
 ```
-```sh
+
+Inspect the main reference:
+
+```sql
 SHOW REFERENCE main;
 ```
 
-```sh
+Explore catalog commit history:
+
+```sql
 SHOW LOG;
 ```
 
-### Federation Config
+## Federated Querying and Analytics
 
-```sh
+### 8. Deploy Trino
+
+Trino provides the SQL query layer for accessing Iceberg tables and other configured data sources.
+
+Deploy Trino using Helm:
+
+```bash
 helm upgrade --install trino trino/trino \
   -f trino/trino.yaml \
   --namespace query-engine \
   --create-namespace
 ```
-```sh
+
+Verify the deployment:
+
+```bash
 helm list -n query-engine
 ```
 
-```sh
+```bash
 kubectl get pods -n query-engine
 ```
-```sh
+
+```bash
 kubectl get svc -n query-engine
 ```
 
-```sh
+### Connect to Trino
+
+Access the Trino CLI:
+
+```bash
 kubectl exec -it deployment/trino-cli -n query-engine -- bash
 ```
 
-```sh
+Connect to the Trino server:
+
+```bash
 trino --server http://trino:8080
 ```
 
-```sh
+### Explore Available Catalogs
+
+List configured catalogs:
+
+```sql
 SHOW CATALOGS;
 ```
 
-```sh
+Inspect schemas in the Iceberg catalog:
+
+```sql
 SHOW SCHEMAS FROM iceberg;
 ```
 
+List available tables:
 
-```sh
+```sql
 SHOW TABLES FROM iceberg.sales;
 ```
-```sh
+
+Inspect the Iceberg table structure:
+
+```sql
 DESCRIBE iceberg.sales.fashion_sales;
 ```
 
-```sh
+Query the analytical dataset:
+
+```sql
 SELECT *
 FROM iceberg.sales.fashion_sales
 LIMIT 10;
 ```
 
-### Consumption Layer
+At this stage, the processed datasets are accessible through Trino without directly interacting with the underlying object storage.
 
-```sh
+## Business Intelligence and Data Consumption
+
+### 9. Deploy Apache Superset
+
+Apache Superset provides the final consumption layer, allowing business users and analysts to explore datasets and build interactive dashboards.
+
+Generate a secure application secret:
+
+```bash
 openssl rand -hex 32
 ```
 
-Check Published version
+Inspect the available Superset Operator chart version:
 
-```sh
+```bash
 helm show chart \
   oci://ghcr.io/apache/superset-kubernetes-operator/charts/superset-operator
 ```
-```sh
+
+Install the Superset Kubernetes Operator:
+
+```bash
 helm install superset-operator \
   oci://ghcr.io/apache/superset-kubernetes-operator/charts/superset-operator \
   --version 0.4.0 \
   --namespace superset \
   --create-namespace
 ```
-Create data connection
-```sh
-name: Lakehouse Trino
-SQLAlchemy URI: trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
+
+### Configure the Trino Connection
+
+Once Superset is deployed, configure a database connection using the Trino SQLAlchemy URI:
+
+**Connection Name:**
+
+```text
+Lakehouse Trino
 ```
 
+**SQLAlchemy URI:**
+
+```text
+trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
+```
+
+This connection allows Superset to query Iceberg datasets through Trino
