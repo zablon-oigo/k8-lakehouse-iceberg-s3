@@ -1,4 +1,4 @@
-## Running Lakehouse Pipeline in kubernetes
+## Building a Unified Enterprise Lakehouse on Kubernetes
 
 
 ![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)
@@ -14,10 +14,26 @@
 ![Docker](https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white)
 ![Helm](https://img.shields.io/badge/Helm-Deployment-0F1689?logo=helm&logoColor=white)
 
-This project demonstarte how to create a scalable lakehouse  pipeline on kubernetes 
+This project demonstrates how to build a unified enterprise lakehouse on Kubernetes, bringing together operational data, distributed processing, open table formats, metadata management, federated SQL and business intelligence.
+
+PostgreSQL serves as the operational data source, while Apache Spark handles data ingestion and processing. Processed datasets are stored in S3-compatible object storage using Apache Iceberg, providing an open table format for analytical workloads.
+
+Project Nessie manages the Iceberg catalog, introducing Git-inspired data versioning through branches, tags and commits. Trino provides a federated SQL query layer, allowing analysts to access and combine datasets across different sources without requiring all data to be physically consolidated.
+
+Apache Superset provides the visualization and reporting layer, making analytical datasets accessible through interactive dashboards.
 
 ### Project Setup
-Generate ConfigMap
+
+step 1:Create cluster
+```sh
+kind create cluster --name lakehouse --config kind-multi-node.yaml
+```
+step 2: Create namespaces
+```sh
+kubectl apply -f namespaces.yaml
+```
+
+Step 3: Generate ConfigMap
 
 ```sh
 kubectl create configmap postgresql-init \
@@ -29,20 +45,12 @@ kubectl create configmap postgresql-init \
   --dry-run=client -o yaml > postgresql/configmap.yaml
 ```
 
-### Deploy everything
+step 4: Deploy Operational db
 
 Apply the manifests in this order:
 
 ```sh
-kubectl apply -f namespace.yaml
-
-kubectl apply -f postgresql-secret.yaml
-
-kubectl apply -f configmap.yaml
-
-kubectl apply -f service.yaml
-
-kubectl apply -f postgresql-statefulset.yaml
+kubectl apply -f postgresql/
 ```
 
 Wait for PostgreSQL:
@@ -50,23 +58,12 @@ Wait for PostgreSQL:
 ```sh
 kubectl rollout status statefulset/postgresql -n db
 ```
-Now create the Job:
-
-```sh
-kubectl apply -f postgresql-job.yaml
-
-```
 
 Check resources:
 ```sh
 kubectl get all -n db
 ```
 
-Check its status:
-
-```sh
-kubectl get jobs -n db
-```
 Check Logs:
 
 ```sh
@@ -82,7 +79,7 @@ Check Statefulset:
 kubectl get statefulset -n db
 ```
 
-### Test whether initialization is idempotent
+####  Test whether initialization is idempotent
 
 Delete the completed job:
 ```sh
@@ -101,11 +98,68 @@ kubectl logs job/postgresql-init -n db
 ```
 Login to db 
 ```sh
-kubectl exec -it postgresql-client -n db -- bash
+  kubectl exec -it postgresql-client -n db -- \
+  psql -h postgresql.db.svc.cluster.local \
+  -p 5432 \
+  -U admin \
+  -d fashion
 ```
 
-Nessie Catalog Config
+## Object Storage
 
+```sh
+kubectl apply -f storage/
+```
+Check object 
+```sh
+AWS_ACCESS_KEY_ID=admin \
+AWS_SECRET_ACCESS_KEY=password \
+AWS_DEFAULT_REGION=us-east-1 \
+aws --endpoint-url http://localhost:32094 s3 ls
+```
+
+List everything inside a bucket
+```sh
+AWS_ACCESS_KEY_ID=admin \
+AWS_SECRET_ACCESS_KEY=password \
+AWS_DEFAULT_REGION=us-east-1 \
+aws --endpoint-url http://localhost:32094 \
+s3 ls s3://warehouse/ --recursive
+```
+
+
+## Processing layer
+```sh
+helm upgrade --install spark-operator spark-operator/spark-operator \
+  --namespace spark-operator \
+  --create-namespace \
+  --version 2.6.1 \
+  --set 'spark.jobNamespaces={spark-apps}' \
+  --wait
+```
+Check logs
+
+```sh
+kubectl logs -f spark-apps-driver -n spark-apps
+```
+
+
+### Catalog Config
+Create Nessie Catalog Config
+
+```sh
+helm repo add nessie https://charts.projectnessie.org
+helm repo update
+```
+
+```sh
+helm upgrade --install nessie nessie/nessie \
+  --namespace catalog \
+  --create-namespace \
+  --version 0.110.1 \
+  -f catalog/nessie.yaml \
+  --wait
+```
 
 ```sh
 curl  http://localhost:31120/api/v2/config | jq
@@ -142,51 +196,7 @@ SHOW REFERENCE main;
 SHOW LOG;
 ```
 
-```sh
-helm upgrade --install spark-operator spark-operator/spark-operator \
-  --namespace spark-operator \
-  --create-namespace \
-  --version 2.6.1 \
-  --set 'spark.jobNamespaces={spark-apps}' \
-  --wait
-```
-
-```sh
-helm repo add nessie https://charts.projectnessie.org
-helm repo update
-```
-
-```sh
-helm upgrade --install nessie nessie/nessie \
-  --namespace catalog \
-  --create-namespace \
-  --version 0.110.1 \
-  -f catalog/nessie.yaml \
-  --wait
-```
-
-
-```sh
-  kubectl exec -it postgresql-client -n db -- \
-  psql -h postgresql.db.svc.cluster.local \
-  -p 5432 \
-  -U admin \
-  -d fashion
-```
-
-```sh
-kubectl logs -f spark-apps-driver -n spark-apps
-```
-
-```sh
-AWS_ACCESS_KEY_ID=admin \
-AWS_SECRET_ACCESS_KEY=password \
-AWS_DEFAULT_REGION=us-east-1 \
-aws --endpoint-url http://localhost:32094 s3 ls
-```
-
-
-Trino Config
+### Federation Config
 
 ```sh
 helm upgrade --install trino trino/trino \
@@ -194,7 +204,6 @@ helm upgrade --install trino trino/trino \
   --namespace query-engine \
   --create-namespace
 ```
-
 ```sh
 helm list -n query-engine
 ```
@@ -236,7 +245,7 @@ FROM iceberg.sales.fashion_sales
 LIMIT 10;
 ```
 
-Superset Config
+### Consumption Layer
 
 ```sh
 openssl rand -hex 32
@@ -255,13 +264,9 @@ helm install superset-operator \
   --namespace superset \
   --create-namespace
 ```
-
-Name:
+Create data connection
 ```sh
-Lakehouse Trino
+name: Lakehouse Trino
+SQLAlchemy URI: trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
 ```
 
-SQLAlchemy URI
-```sh
-trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
-```
