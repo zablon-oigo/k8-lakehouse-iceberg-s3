@@ -4,6 +4,8 @@ kind: Service
 metadata:
   name: postgresql
   namespace: db
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   clusterIP: None
   selector:
@@ -13,3 +15,4 @@ spec:
       port: 5432
       targetPort: 5432
       protocol: TCP
+

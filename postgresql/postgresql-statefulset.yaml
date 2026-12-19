@@ -4,6 +4,8 @@ kind: StatefulSet
 metadata:
   name: postgresql
   namespace: db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   serviceName: postgresql
   replicas: 1

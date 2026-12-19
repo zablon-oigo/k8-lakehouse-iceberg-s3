@@ -4,6 +4,8 @@ kind: Service
 metadata:
   name: postgresql-nodeport
   namespace: db
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   type: NodePort
   selector:

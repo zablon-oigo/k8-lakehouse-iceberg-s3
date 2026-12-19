@@ -1,3 +1,4 @@
+---
 apiVersion: v1
 data:
   init.sql: |-
@@ -149,3 +150,6 @@ kind: ConfigMap
 metadata:
   name: postgresql-init
   namespace: db
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+

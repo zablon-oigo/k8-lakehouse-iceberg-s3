@@ -4,6 +4,8 @@ kind: Pod
 metadata:
   name: postgresql-client
   namespace: db
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 
 spec:
   restartPolicy: Always
