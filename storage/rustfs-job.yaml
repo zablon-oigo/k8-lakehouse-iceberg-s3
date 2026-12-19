@@ -1,8 +1,11 @@
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: rustfs-init
   namespace: storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   template:
     spec:

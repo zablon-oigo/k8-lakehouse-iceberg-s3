@@ -1,8 +1,11 @@
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: rustfs
   namespace: storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   serviceName: rustfs
   replicas: 1
