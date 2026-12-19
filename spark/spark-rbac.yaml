@@ -4,6 +4,8 @@ kind: ServiceAccount
 metadata:
   name: spark-driver
   namespace: spark-apps
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
