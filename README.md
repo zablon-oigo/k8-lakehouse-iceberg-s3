@@ -22,6 +22,9 @@ Project Nessie manages the Iceberg catalog, introducing Git-inspired data versio
 
 Apache Superset provides the visualization and reporting layer, making analytical datasets accessible through interactive dashboards.
 
+## Architecture Diagram
+<img width="1688" height="514" alt="lkh excalidraw" src="https://github.com/user-attachments/assets/09941377-1a21-4336-96cf-5bf4bd221a06" />
+
 
 ## Project Setup
 
