@@ -3,31 +3,31 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 
 nodes:
-- role: control-plane
-  extraPortMappings:
-    - containerPort: 32094
-      hostPort: 32094
-      protocol: TCP
-      
-    - containerPort: 32095
-      hostPort: 32095
-      protocol: TCP
-    
-    - containerPort: 30432
-      hostPort: 30432
-      protocol: TCP
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 32094
+        hostPort: 32094
+        protocol: TCP
 
-    - containerPort: 31120
-      hostPort: 31120
-      protocol: TCP
+      - containerPort: 32095
+        hostPort: 32095
+        protocol: TCP
 
-    - containerPort: 30080
-      hostPort: 30080
-      protocol: TCP
+      - containerPort: 30432
+        hostPort: 30432
+        protocol: TCP
 
-    - containerPort: 30090
-      hostPort: 30090
-      protocol: TCP
+      - containerPort: 31120
+        hostPort: 31120
+        protocol: TCP
 
-- role: worker
-- role: worker
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+
+      - containerPort: 30090
+        hostPort: 30090
+        protocol: TCP
+
+  - role: worker
+  - role: worker
