@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/zablon-oigo/k8-lakehouse-iceberg-s3.git
     targetRevision: main
-    path: argocd/applications
+    path: argoCD/applications
     directory:
       recurse: true
 
