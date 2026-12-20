@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: nessie
   namespace: catalog
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   replicas: 1
   selector:

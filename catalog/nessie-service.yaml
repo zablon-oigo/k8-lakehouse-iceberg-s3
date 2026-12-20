@@ -4,6 +4,8 @@ kind: Service
 metadata:
   name: nessie
   namespace: catalog
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   type: NodePort
   selector:
