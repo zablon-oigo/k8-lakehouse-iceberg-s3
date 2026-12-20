@@ -4,6 +4,8 @@ kind: Superset
 metadata:
   name: lakehouse-superset
   namespace: superset
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
 
 spec:
   environment: Development

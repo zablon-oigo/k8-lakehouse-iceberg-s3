@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: trino-cli
   namespace: query-engine
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
 spec:
   replicas: 1
 
