@@ -18,39 +18,35 @@ spec:
     spec:
       containers:
         - name: nessie
-          image: ghcr.io/projectnessie/nessie:latest
+          image: ghcr.io/projectnessie/nessie:0.110.2
           ports:
             - name: http
               containerPort: 19120
+            - name: management
+              containerPort: 9000
           env:
             - name: QUARKUS_HTTP_PORT
               value: "19120"
-
             - name: NESSIE_VERSION_STORE_TYPE
               value: JDBC
-
             - name: QUARKUS_DATASOURCE_JDBC_URL
               value: jdbc:postgresql://postgresql.db.svc.cluster.local:5432/nessie?currentSchema=nessie
-
             - name: QUARKUS_DATASOURCE_USERNAME
               value: nessie
-
             - name: QUARKUS_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: nessie-secret
                   key: password
-
           readinessProbe:
             httpGet:
               path: /q/health/ready
-              port: 19120
-            initialDelaySeconds: 30
+              port: management
+            initialDelaySeconds: 20
             periodSeconds: 10
-
           livenessProbe:
             httpGet:
               path: /q/health/live
-              port: 19120
+              port: management
             initialDelaySeconds: 60
             periodSeconds: 20
