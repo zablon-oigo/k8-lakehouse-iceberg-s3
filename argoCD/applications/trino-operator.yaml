@@ -6,13 +6,23 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "2"
+
 spec:
   project: default
 
-  source:
-    repoURL: https://trinodb.github.io/charts
-    chart: trino
-    targetRevision: 1.45.0
+  sources:
+    # Official Trino Helm chart
+    - repoURL: https://trinodb.github.io/charts
+      chart: trino
+      targetRevision: 1.45.0
+      helm:
+        valueFiles:
+          - $values/trino/trino.yaml
+
+    # Git repository containing Helm values
+    - repoURL: https://github.com/zablon-oigo/k8-lakehouse-iceberg-s3.git
+      targetRevision: main
+      ref: values
 
   destination:
     server: https://kubernetes.default.svc
