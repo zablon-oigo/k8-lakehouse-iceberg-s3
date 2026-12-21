@@ -10,7 +10,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://ghcr.io/apache/superset-kubernetes-operator/charts
+    repoURL: ghcr.io/apache/superset-kubernetes-operator/charts
     chart: superset-operator
     targetRevision: 0.4.0
 
@@ -24,3 +24,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - ServerSideApply=true
+
