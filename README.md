@@ -13,6 +13,9 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Orchestration-326CE5?logo=kubernetes&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white)
 ![Helm](https://img.shields.io/badge/Helm-Deployment-0F1689?logo=helm&logoColor=white)
+![Build Status](https://github.com/zablon-oigo/k8-lakehouse-iceberg-s3/actions/workflows/yaml-lint.yaml/badge.svg)
+![Build Status](https://github.com/zablon-oigo/k8-lakehouse-iceberg-s3/actions/workflows/build-spark-image.yaml/badge.svg)
+
 
 This project demonstrates how to build a unified enterprise lakehouse on Kubernetes, bringing together operational data, distributed processing, open table formats, metadata management, federated SQL and business intelligence.
 
@@ -510,3 +513,6 @@ Use the following SQLAlchemy connection URI when configuring the Trino database 
 ```text
 trino://superset@trino-operator-trino.query-engine.svc.cluster.local:8080/iceberg/sales
 ```
+#### ArgoCD UI
+
+<img width="1909" height="986" alt="argo" src="https://github.com/user-attachments/assets/0ab2cebc-995d-48d1-9e17-47be49a8833c" />
