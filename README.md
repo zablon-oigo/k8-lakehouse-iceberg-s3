@@ -394,3 +394,119 @@ trino://superset@trino.query-engine.svc.cluster.local:8080/iceberg/sales
 ```
 
 This connection allows Superset to query Iceberg datasets through Trino
+
+
+### GitOps Deployment with Argo CD
+
+Argo CD manages the lakehouse deployment through GitOps. Once the root Application is applied, it discovers and deploys the child Applications defined in the repository. This keeps the Kubernetes infrastructure declarative and synchronized with Git
+
+### 1. Install Argo CD
+
+Install Argo CD in the argocd namespace:
+
+```bash
+kubectl create namespace argocd
+
+kubectl apply -n argocd \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+```
+
+Wait for the Argo CD components to become ready:
+
+```bash
+kubectl get pods -n argocd -w
+```
+
+### 2. Access the Argo CD Dashboard
+
+Forward the Argo CD API server to your local machine:
+
+```bash
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+```
+
+Retrieve the initial administrator password:
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath="{.data.password}" | base64 -d
+```
+
+Open the dashboard:
+
+```text
+https://localhost:8080
+```
+
+Log in with:
+
+- **Username:** admin
+- **Password:** Retrieved from the previous command
+
+### 3. Deploy the Lakehouse Applications
+
+Apply the root Application:
+
+```bash
+kubectl apply -f argoCD/bootstrap/root-app.yaml
+```
+
+The root Application registers the child Applications and allows Argo CD to manage their deployment from the repository
+
+Monitor synchronization and health:
+
+```bash
+kubectl get applications -n argocd
+```
+
+Check the deployed workloads:
+
+```bash
+kubectl get pods -A
+```
+
+Argo CD uses synchronization policies and sync waves to organize application deployment and resource ordering
+
+### 4. Connect to Trino
+
+Trino provides SQL access to the Iceberg tables stored in the lakehouse
+
+To access the Trino CLI from inside the Kubernetes cluster
+
+```bash
+kubectl exec -it deployment/trino-cli -n query-engine -- bash
+```
+
+Connect to the Trino coordinator
+
+```bash
+trino --server http://trino-operator-trino.query-engine.svc.cluster.local:8080
+```
+
+Verify the available catalogs:
+
+```sql
+SHOW CATALOGS;
+```
+
+List schemas in the Iceberg catalog:
+
+```sql
+SHOW SCHEMAS FROM iceberg;
+```
+
+List tables in the sales schema:
+
+```sql
+SHOW TABLES FROM iceberg.sales;
+```
+
+### 5. Configure Superset to Use Trino
+
+Superset connects to Trino through its internal Kubernetes Service DNS name
+
+Use the following SQLAlchemy connection URI when configuring the Trino database in Superset
+
+```text
+trino://superset@trino-operator-trino.query-engine.svc.cluster.local:8080/iceberg/sales
+```
